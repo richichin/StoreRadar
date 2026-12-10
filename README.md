@@ -7,7 +7,7 @@ Especificación completa: [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md)
 ## Estado
 
 - [x] Módulo de cálculo con pruebas (`src/core/calc.ts`): ventas por día, ventas/competencia, tiempo hasta la venta, ganancia estimada, tope de compra
-- [ ] Modelo de datos y almacenamiento (IndexedDB) + export/import JSON
+- [x] Modelo de datos, almacenamiento (IndexedDB) y export/import JSON validado (`src/core`)
 - [ ] Catálogo y formulario de observaciones
 - [ ] Tabla comparativa y calculadora
 - [ ] Historial
