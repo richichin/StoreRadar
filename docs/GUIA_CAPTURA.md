@@ -76,3 +76,23 @@ Si configuraste las claves ([CONFIGURAR_EBAY.md](CONFIGURAR_EBAY.md)), el botón
 - [ ] Costos de la calculadora llenos (comisiones reales de tu cuenta)
 - [ ] Respaldo exportado
 - [ ] Revisados los campos que **no** pudiste consultar: si siempre faltan, quítalos de la ficha
+
+## 8. Importar desde Seller Hub en vez de teclear
+
+En **Importar de Seller Hub** (menú Datos) pegas lo que copias de Product Research y StoreRadar suma las ventas por ti.
+
+1. En Product Research, aplica tus filtros (categoría, condición, formato) y elige **Last 30 days**.
+2. En la pestaña **Sold**, copia toda la página (Ctrl+A, Ctrl+C) y pégala en StoreRadar.
+3. **Si la tabla tiene varias páginas, pega cada una.** El resumen de eBay no trae el total de unidades vendidas: solo la columna *Total sold* de cada fila, así que el total sale de sumar **todas** las filas. Los anuncios repetidos se ignoran.
+4. Revisa la vista previa. Se desmarcan solos los **posibles accesorios** (almohadillas, cables, estuches…) y los **otros modelos**, pero son solo sugerencias: corrígelas.
+5. Confirma que pegaste todas las páginas y guarda. Repite con **Last 7 days** (misma fecha de cierre).
+
+Qué calcula:
+- **Vendidas** = suma de *Total sold* de los anuncios incluidos.
+- **Precio de referencia** = ventas ÷ unidades de lo incluido (promedio ponderado). Es distinto del "Avg sold price" de eBay, que incluye también los accesorios.
+- **Sell-through** = el de eBay, de la búsqueda completa. Se avisa en las notas.
+
+Límites que conviene conocer:
+- La condición (nuevo/usado) **no aparece en la tabla**: aplícala con el filtro de eBay antes de copiar y anótala en *Filtros*.
+- Variantes como "XM4C" cuentan como el modelo buscado; excluye las que no quieras.
+- Una fila cortada al copiar no se lee, y la pantalla te avisa.

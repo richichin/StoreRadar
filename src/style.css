@@ -63,3 +63,5 @@ th.sort { cursor:pointer; user-select:none; } td.num,th.num { text-align:right; 
 .barfill { background:var(--accent); height:100%; border-radius:4px; }
 .barval { font-variant-numeric:tabular-nums; font-size:13px; min-width:72px; text-align:right; }
 .loginbox { max-width:380px; margin:12vh auto 0; }
+tr.off td { opacity:.5; }
+td.title { max-width:420px; overflow:hidden; text-overflow:ellipsis; } td.title a { color:var(--ink); text-decoration:none; } td.title a:hover { text-decoration:underline; }
