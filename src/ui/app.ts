@@ -1,6 +1,7 @@
 import { estimatedProfit, maxBuyPrice, timeToSell, type Maybe, type SaleSample } from '../core/calc';
 import { exportBackup, parseBackup } from '../core/backup';
 import { buildRows, daysSince, filterRows, latestObservation, sortRows, type Row, type RowFilter, type SortKey } from '../core/compare';
+import { withActiveCount } from '../core/activeCount';
 import { checkObservation, parseNum } from '../core/forms';
 import type { Store } from '../core/store';
 import {
@@ -24,6 +25,7 @@ interface State {
   obsEdit: { id: string | null; productId: string } | null;
   calcProductId: string;
   histProductId: string;
+  notice: { kind: 'ok' | 'error'; text: string } | null;
 }
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -38,7 +40,7 @@ export async function startApp(root: HTMLElement, store: Store) {
   const state: State = {
     data: await store.load(), view: 'compare', sortKey: 'daily30', sortDir: 'desc',
     filter: { category: '', condition: '', unit: '' }, editProductId: null, obsEdit: null,
-    calcProductId: '', histProductId: '',
+    calcProductId: '', histProductId: '', notice: null,
   };
   const reload = async () => { state.data = await store.load(); };
   const go = (v: View) => { state.view = v; render(); };
@@ -66,6 +68,27 @@ export async function startApp(root: HTMLElement, store: Store) {
   }
 
   /* ---------- Comparar ---------- */
+  async function refreshActive(products: Product[]) {
+    state.notice = { kind: 'ok', text: 'Consultando eBay…' }; render();
+    try {
+      const health = await fetch('/api/health').then((r) => r.json() as Promise<{ configured: boolean }>).catch(() => null);
+      if (!health) throw new Error('El servidor local no está corriendo. Ejecuta "npm run server" (ver docs/CONFIGURAR_EBAY.md).');
+      if (!health.configured) throw new Error('Faltan las claves de eBay en el archivo .env (ver docs/CONFIGURAR_EBAY.md).');
+      let ok = 0; const fails: string[] = [];
+      for (const p of products) {
+        const res = await fetch('/api/active-count', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: p.name, condition: p.condition }) });
+        const j = (await res.json()) as { total?: number; error?: string };
+        if (!res.ok || typeof j.total !== 'number') { fails.push(`${p.name}: ${j.error ?? 'error'}`); continue; }
+        await store.putObservation(withActiveCount(state.data, p, j.total, today(), nowIso(), uid()));
+        await reload(); ok++;
+      }
+      state.notice = { kind: fails.length ? 'error' : 'ok', text: `Anuncios activos actualizados: ${ok} de ${products.length}.${fails.length ? ' Fallaron: ' + fails.join('; ') : ''}` };
+    } catch (e) {
+      state.notice = { kind: 'error', text: e instanceof Error ? e.message : String(e) };
+    }
+    render();
+  }
+
   function compareView(): Node {
     const all = buildRows(state.data);
     const rows = sortRows(filterRows(all, state.filter), state.sortKey, state.sortDir);
@@ -94,8 +117,10 @@ export async function startApp(root: HTMLElement, store: Store) {
       onClick: c.key ? () => { const k = c.key!; if (state.sortKey === k) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc'; else { state.sortKey = k; state.sortDir = k === 'name' || k === 'category' ? 'asc' : 'desc'; } render(); } : undefined,
     }, c.label, state.sortKey === c.key ? (state.sortDir === 'asc' ? ' ▲' : ' ▼') : '')))),
       h('tbody', {}, rows.map((r) => h('tr', {}, cols.map((c) => h('td', { class: c.num ? 'num' : '' }, c.cell(r)))))));
+    const noticeBox = state.notice ? h('div', { class: state.notice.kind === 'ok' ? 'ok' : 'errors' }, state.notice.text) : '';
     return h('div', {}, h('div', { class: 'card' }, h('h2', {}, 'Comparar candidatos'),
       h('div', { class: 'grid' }, sel('Categoría', 'category', cats.map((c) => [c, c])), sel('Condición', 'condition', CONDITIONS.map((c) => [c, COND_ES[c]])), sel('Unidad de venta', 'unit', SOLD_UNITS.map((u) => [u, UNIT_ES[u]]))),
+      h('div', { class: 'row' }, h('button', { class: 'btn sec', disabled: !rows.length, title: 'Cuenta los anuncios activos con la API oficial de eBay. No trae ventas.', onClick: () => refreshActive(rows.map((r) => r.product)) }, `Actualizar anuncios activos (${rows.length})`)), noticeBox,
       h('p', { class: 'hint' }, 'Orden inicial: ventas por día de 30 días. Compara solo filas con las mismas ventanas, filtros y unidad. La ganancia y el tope son estimaciones con las comisiones que ingresaste en la calculadora.')),
       rows.length ? h('div', { class: 'card tablewrap' }, table) : h('div', { class: 'card' }, all.length ? 'Ningún producto coincide con los filtros.' : 'Aún no hay productos. Agrégalos en el Catálogo.'));
   }

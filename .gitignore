@@ -5,3 +5,8 @@ dist/
 backups/
 *.backup.json
 storeradar-*.json
+
+# Claves de eBay
+.env
+.env.*
+!.env.example

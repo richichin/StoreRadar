@@ -19,6 +19,7 @@ npm install
 npm test        # pruebas
 npm run dev     # servidor local
 npm run build   # build de producción
+npm run server  # servidor local para la API de eBay (opcional)
 ```
 
 ## Convenciones
@@ -26,4 +27,4 @@ npm run build   # build de producción
 - Los cálculos viven en `src/core` y son puros (sin DOM ni almacenamiento).
 - `null` = dato ausente ("Sin calcular" / "Sin datos"); `0` = cero confirmado.
 - Los respaldos JSON con datos de investigación están en `.gitignore`: el repo es público.
-- [ ] Automatización con la API Browse (anuncios activos) vía backend — requiere claves de desarrollador de eBay; las ventas siguen siendo captura manual
+- [x] Anuncios activos por API Browse (servidor local, ver [docs/CONFIGURAR_EBAY.md](docs/CONFIGURAR_EBAY.md)); las ventas siguen siendo captura manual
