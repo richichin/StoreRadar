@@ -92,7 +92,7 @@ export function importView(ctx: ImportCtx): Node {
     const tbl = h('table', {}, h('thead', {}, h('tr', {}, ['Incluir', 'Anuncio', 'Precio prom.', 'Vendidas', 'Ventas', 'Última venta', 'Aviso'].map((x, i) => h('th', { class: i >= 2 && i <= 4 ? 'num' : '' }, x)))),
       h('tbody', {}, rows.map((r) => h('tr', { class: excluded.has(r.itemId) ? 'off' : '' },
         h('td', {}, h('input', { type: 'checkbox', checked: !excluded.has(r.itemId), onChange: (e: Event) => { if ((e.target as HTMLInputElement).checked) excluded.delete(r.itemId); else excluded.add(r.itemId); draw(); } })),
-        h('td', { class: 'title', title: r.title }, h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, r.title)),
+        h('td', { class: 'title', title: r.title }, r.url ? h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, r.title) : r.title),
         h('td', { class: 'num' }, money(r.avgPrice)), h('td', { class: 'num' }, String(r.totalSold)), h('td', { class: 'num' }, money(r.itemSales)), h('td', {}, r.lastSold ?? ''),
         h('td', { class: 'warn' }, [reasons.get(r.itemId), r.consistent ? '' : 'Precio × unidades no cuadra con las ventas'].filter(Boolean).join(' · '))))));
 

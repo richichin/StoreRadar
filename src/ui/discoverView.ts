@@ -66,7 +66,7 @@ export function discoverView(ctx: DiscoverCtx): Node {
       existing.add(name.toLowerCase());
       const p: Product = {
         id: ctx.uid(), name, upc: null, partNumber: null, category: category.value.trim(), condition: condition.value as Condition,
-        searchFilters: filters.value.trim(), notes: `Descubierto en Product Research: ${r.totalSold} vendidas, promedio ${money(r.avgPrice)}. ${r.url}`,
+        searchFilters: filters.value.trim(), notes: `Descubierto en Product Research: ${r.totalSold} vendidas, promedio ${money(r.avgPrice)}.${r.url ? ' ' + r.url : ''}`,
         createdAt: ctx.nowIso(), updatedAt: ctx.nowIso(),
       };
       await ctx.store.putProduct(p);
@@ -89,7 +89,7 @@ export function discoverView(ctx: DiscoverCtx): Node {
       h('tbody', {}, ranked.map((r, i) => h('tr', {},
         h('td', {}, h('input', { type: 'checkbox', checked: selected.has(r.itemId), onChange: (e: Event) => { if ((e.target as HTMLInputElement).checked) selected.add(r.itemId); else selected.delete(r.itemId); draw(); } })),
         h('td', { class: 'num' }, String(i + 1)),
-        h('td', { class: 'title', title: r.title }, h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, r.title)),
+        h('td', { class: 'title', title: r.title }, r.url ? h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, r.title) : r.title),
         h('td', { class: 'num' }, String(r.totalSold)), h('td', { class: 'num' }, money(r.avgPrice)), h('td', { class: 'num' }, money(r.itemSales)),
         h('td', { class: 'num' }, `${r.freeShippingPct}%`), h('td', {}, r.lastSold ?? ''), h('td', { class: 'warn' }, hints.get(r.itemId) ?? '')))));
 

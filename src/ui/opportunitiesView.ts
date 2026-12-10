@@ -127,7 +127,7 @@ export function opportunitiesView(ctx: OpportunitiesCtx): Node {
     const nodes = (...xs: (Node | false)[]) => xs.filter((x): x is Node => x !== false);
     const tbl = h('table', {}, h('thead', {}, h('tr', {}, ['Anuncio', 'Precio', 'Envío', 'Costo total', 'Ganancia est.', 'Pujas', 'Vigilantes', 'Publicado', 'Alertas'].map((x, i) => h('th', { class: i >= 1 && i <= 6 ? 'num' : '' }, x)))),
       h('tbody', {}, shown.map((e) => h('tr', { class: e.opportunity ? 'opp' : e.risky ? 'off' : '' },
-        h('td', { class: 'title', title: e.row.title }, h('a', { href: e.row.url, target: '_blank', rel: 'noopener noreferrer' }, e.row.title)),
+        h('td', { class: 'title', title: e.row.title }, e.row.url ? h('a', { href: e.row.url, target: '_blank', rel: 'noopener noreferrer' }, e.row.title) : e.row.title),
         h('td', { class: 'num' }, money(e.row.price)), h('td', { class: 'num' }, e.row.shipping ? money(e.row.shipping) : 'Gratis'),
         h('td', { class: 'num' }, h('strong', {}, money(e.totalCost))),
         h('td', { class: `num ${e.profit === null ? '' : e.profit < 0 ? 'bad' : 'good'}` }, e.profit === null ? 'Sin calcular' : money(e.profit)),

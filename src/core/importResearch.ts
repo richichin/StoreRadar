@@ -75,10 +75,10 @@ export function parseResearch(raw: string): ParsedResearch {
     rangeEnd: range ? isoDate(range[2]!) : null,
   };
 
+  // Se reconoce cada fila por sus columnas numéricas (precio, formato, envío, %, vendidas, ventas, pujas, fecha).
+  // El título y el enlace son opcionales: al copiar de eBay a un cuadro de texto el enlace NO viaja.
   const rowRe = new RegExp(
-    '\\[(.+?)\\]\\(https?://www\\.ebay\\.[a-z.]+/itm/(\\d+)[^)]*\\)\\s*\\n' + // [título](url)
-      '(?:\\s*Edit\\s*\\n)?\\s*' +
-      '\\$([\\d,]+\\.\\d{2})\\s*\\n' + // precio promedio
+    '\\$([\\d,]+\\.\\d{2})[ \\t]*\\n' + // precio promedio
       '\\s*([^\\n$]+?)\\s*\\n' + // formato
       '\\s*\\$([\\d,]+\\.\\d{2})\\s*\\n' + // envío promedio
       '\\s*(\\d+)% Free shipping\\s*\\n' +
@@ -89,30 +89,74 @@ export function parseResearch(raw: string): ParsedResearch {
   );
   const rows: ResearchRow[] = [];
   const seen = new Set<string>();
+  let matched = 0;
+  let lastEnd = 0;
   for (const m of text.matchAll(rowRe)) {
-    const itemId = m[2]!;
-    if (seen.has(itemId)) continue;
-    seen.add(itemId);
-    const avgPrice = money(m[3]!);
-    const totalSold = Number(m[7]);
-    const itemSales = money(m[8]!);
+    matched++;
+    const id = rowIdentity(text.slice(lastEnd, m.index ?? 0), `${m[1]}|${m[5]}|${m[6]}`);
+    lastEnd = (m.index ?? 0) + m[0].length;
+    if (seen.has(id.itemId)) continue;
+    seen.add(id.itemId);
+    const avgPrice = money(m[1]!);
+    const totalSold = Number(m[5]);
+    const itemSales = money(m[6]!);
     rows.push({
-      itemId,
-      title: m[1]!.trim(),
-      url: `https://www.ebay.com/itm/${itemId}`,
+      itemId: id.itemId,
+      title: id.title,
+      url: id.url,
       avgPrice,
-      format: m[4]!.trim(),
-      avgShipping: money(m[5]!),
-      freeShippingPct: Number(m[6]),
+      format: m[2]!.trim(),
+      avgShipping: money(m[3]!),
+      freeShippingPct: Number(m[4]),
       totalSold,
       itemSales,
-      bids: /^\d+$/.test(m[9]!) ? Number(m[9]) : null,
-      lastSold: m[10] ? isoDate(m[10]) : null,
+      bids: /^\d+$/.test(m[7]!) ? Number(m[7]) : null,
+      lastSold: m[8] ? isoDate(m[8]) : null,
       consistent: Math.abs(avgPrice * totalSold - itemSales) <= totalSold * 0.01 + 0.01,
     });
   }
-  const detected = (text.match(/, preview full size image/g) ?? []).length;
-  return { summary, rows, unparsedRows: Math.max(0, detected - rows.length) };
+  return { summary, rows, unparsedRows: unreadRows(text, matched, lastEnd) };
+}
+
+/* ---------- Identidad de la fila (compartido con la pestaña Active) ---------- */
+
+const LINK = /\[(.+?)\]\(https?:\/\/www\.ebay\.[a-z.]+\/itm\/(\d+)[^)]*\)/g;
+
+/** Hash corto y estable (FNV-1a) para identificar filas sin enlace. */
+function shortHash(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(36);
+}
+
+/**
+ * Título e identificador de una fila a partir del texto que la precede.
+ * Con enlace markdown usa el ID real del anuncio; sin enlace toma la última línea de texto
+ * como título y genera un identificador estable a partir de título y cifras (para no duplicar).
+ */
+export function rowIdentity(chunk: string, numericKey: string): { title: string; itemId: string; url: string } {
+  let link: RegExpMatchArray | null = null;
+  for (const m of chunk.matchAll(LINK)) link = m;
+  if (link) return { title: link[1]!.trim(), itemId: link[2]!, url: `https://www.ebay.com/itm/${link[2]}` };
+  const lines = chunk
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !/^(Edit|Actions|Listing)$/i.test(l) && !l.startsWith(', preview full size image'));
+  const title = lines[lines.length - 1] ?? '(sin título)';
+  return { title, itemId: `t${shortHash(`${title}|${numericKey}`)}`, url: '' };
+}
+
+/**
+ * Filas que se alcanzan a ver pero no se leyeron completas (típicamente la última, cortada al copiar):
+ * quedan precios sueltos después de la última fila leída.
+ */
+export function unreadRows(text: string, matched: number, lastEnd: number): number {
+  const markers = (text.match(/, preview full size image/g) ?? []).length;
+  if (markers > matched) return markers - matched;
+  return /\$[\d,]+\.\d{2}/.test(text.slice(lastEnd)) ? 1 : 0;
 }
 
 /* ---------- Sugerencia de exclusiones ---------- */

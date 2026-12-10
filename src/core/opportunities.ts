@@ -1,5 +1,5 @@
 import { estimatedProfit, median, type CostInputs, type Maybe } from './calc.ts';
-import { isoDate, labeled, MON, money, suggestExclusions } from './importResearch.ts';
+import { isoDate, labeled, MON, money, rowIdentity, suggestExclusions, unreadRows } from './importResearch.ts';
 
 /** Una fila de la tabla de Product Research, pestaña Active (anuncios activos de otros vendedores). */
 export interface ActiveRow {
@@ -46,10 +46,9 @@ export function parseActive(raw: string): ParsedActive {
     promotedPct: pct(labeled(text, 'Promoted listings')),
   };
 
+  // La fila se reconoce por sus columnas; el título y el enlace son opcionales (al copiar a un cuadro de texto el enlace no viaja).
   const rowRe = new RegExp(
-    '\\[(.+?)\\]\\(https?://www\\.ebay\\.[a-z.]+/itm/(\\d+)[^)]*\\)\\s*\\n' +
-      '(?:\\s*Edit\\s*\\n)?\\s*' +
-      '\\$([\\d,]+\\.\\d{2})\\s*\\n' + // precio
+    '\\$([\\d,]+\\.\\d{2})[ \\t]*\\n' + // precio
       '\\s*(?:\\+\\$([\\d,]+\\.\\d{2}) shipping|(Free shipping))\\s*\\n' + // envío
       '\\s*([–-]|\\d+)\\s*\\n' + // pujas
       '\\s*([–-]|\\d+)\\s*\\n' + // vigilantes
@@ -59,24 +58,27 @@ export function parseActive(raw: string): ParsedActive {
   );
   const rows: ActiveRow[] = [];
   const seen = new Set<string>();
+  let matched = 0;
+  let lastEnd = 0;
   for (const m of text.matchAll(rowRe)) {
-    const itemId = m[2]!;
-    if (seen.has(itemId)) continue;
-    seen.add(itemId);
+    matched++;
+    const id = rowIdentity(text.slice(lastEnd, m.index ?? 0), `${m[1]}|${m[2] ?? 'free'}|${m[7]}`);
+    lastEnd = (m.index ?? 0) + m[0].length;
+    if (seen.has(id.itemId)) continue;
+    seen.add(id.itemId);
     rows.push({
-      itemId,
-      title: m[1]!.trim(),
-      url: `https://www.ebay.com/itm/${itemId}`,
-      price: money(m[3]!),
-      shipping: m[4] ? money(m[4]) : 0,
-      bids: /^\d+$/.test(m[6]!) ? Number(m[6]) : null,
-      watchers: /^\d+$/.test(m[7]!) ? Number(m[7]) : null,
-      promoted: !/^[–-]$/.test(m[8]!.trim()),
-      startDate: isoDate(m[9]!),
+      itemId: id.itemId,
+      title: id.title,
+      url: id.url,
+      price: money(m[1]!),
+      shipping: m[2] ? money(m[2]) : 0,
+      bids: /^\d+$/.test(m[4]!) ? Number(m[4]) : null,
+      watchers: /^\d+$/.test(m[5]!) ? Number(m[5]) : null,
+      promoted: !/^[–-]$/.test(m[6]!.trim()),
+      startDate: isoDate(m[7]!),
     });
   }
-  const detected = (text.match(/, preview full size image/g) ?? []).length;
-  return { summary, rows, unparsedRows: Math.max(0, detected - rows.length) };
+  return { summary, rows, unparsedRows: unreadRows(text, matched, lastEnd) };
 }
 
 /* ---------- Evaluación ---------- */
