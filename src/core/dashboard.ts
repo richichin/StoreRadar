@@ -1,4 +1,4 @@
-import { daysSince, type Row } from './compare';
+import { daysSince, type Row } from './compare.ts';
 
 /** Una medición con más días que esto se considera desactualizada. */
 export const STALE_DAYS = 14;

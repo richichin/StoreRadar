@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildRows } from './compare';
-import { buildDashboard } from './dashboard';
-import type { DataSet, Observation, Product } from './types';
+import { buildRows } from './compare.ts';
+import { buildDashboard } from './dashboard.ts';
+import type { DataSet, Observation, Product } from './types.ts';
 
 const T = '2026-12-10T00:00:00.000Z';
 const prod = (id: string): Product => ({ id, name: id, upc: null, partNumber: null, category: 'A', condition: 'used', searchFilters: '', notes: '', createdAt: T, updatedAt: T });

@@ -1,5 +1,5 @@
-import { latestObservation } from './compare';
-import type { DataSet, Observation, Product } from './types';
+import { latestObservation } from './compare.ts';
+import type { DataSet, Observation, Product } from './types.ts';
 
 /**
  * Observación resultante de aplicar un conteo de anuncios activos obtenido por API.

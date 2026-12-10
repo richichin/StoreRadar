@@ -1,4 +1,4 @@
-import type { CostScenario, DataSet, Observation, Product } from './types';
+import type { CostScenario, DataSet, Observation, Product } from './types.ts';
 
 /** Almacenamiento asíncrono. Implementaciones: IndexedDB (navegador) y memoria (pruebas). */
 export interface Store {

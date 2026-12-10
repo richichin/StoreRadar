@@ -1,15 +1,15 @@
-import { estimatedProfit, maxBuyPrice, timeToSell, type Maybe, type SaleSample } from '../core/calc';
-import { exportBackup, parseBackup } from '../core/backup';
-import { buildRows, daysSince, filterRows, latestObservation, sortRows, type Row, type RowFilter, type SortKey } from '../core/compare';
-import { withActiveCount } from '../core/activeCount';
-import { checkObservation, parseNum } from '../core/forms';
-import type { Store } from '../core/store';
+import { estimatedProfit, maxBuyPrice, timeToSell, type Maybe, type SaleSample } from '../core/calc.ts';
+import { exportBackup, parseBackup } from '../core/backup.ts';
+import { buildRows, daysSince, filterRows, latestObservation, sortRows, type Row, type RowFilter, type SortKey } from '../core/compare.ts';
+import { withActiveCount } from '../core/activeCount.ts';
+import { checkObservation, parseNum } from '../core/forms.ts';
+import type { Store } from '../core/store.ts';
 import {
   CONDITIONS, PRICE_KINDS, SOLD_UNITS,
   type Condition, type CostScenario, type DataSet, type Observation, type PriceKind, type Product, type SoldUnit,
-} from '../core/types';
-import { buildDashboard, STALE_DAYS } from '../core/dashboard';
-import { clear, h } from './dom';
+} from '../core/types.ts';
+import { buildDashboard, STALE_DAYS } from '../core/dashboard.ts';
+import { clear, h } from './dom.ts';
 
 type View = 'dashboard' | 'compare' | 'catalog' | 'observation' | 'calc' | 'history';
 const COND_ES: Record<Condition, string> = { new: 'Nuevo', used: 'Usado', refurbished: 'Reacondicionado', parts: 'Para piezas', other: 'Otro' };
@@ -37,7 +37,12 @@ const money = (n: Maybe) => (n === null ? null : `$${n.toFixed(2)}`);
 const NA = (t = 'Sin calcular') => h('span', { class: 'na' }, t);
 const val = (t: string | null, fallback = 'Sin calcular') => (t === null ? NA(fallback) : t);
 
-export async function startApp(root: HTMLElement, store: Store) {
+export interface AppOptions {
+  username?: string;
+  onLogout?: () => void;
+}
+
+export async function startApp(root: HTMLElement, store: Store, opts: AppOptions = {}) {
   const state: State = {
     data: await store.load(), view: 'dashboard', sortKey: 'daily30', sortDir: 'desc',
     filter: { category: '', condition: '', unit: '' }, editProductId: null, obsEdit: null,
@@ -48,7 +53,8 @@ export async function startApp(root: HTMLElement, store: Store) {
 
   const nav = h('nav');
   const main = h('main');
-  root.append(h('header', {}, h('h1', {}, 'StoreRadar'), nav), main);
+  root.append(h('header', {}, h('h1', {}, 'StoreRadar'), nav,
+    opts.onLogout && h('div', { class: 'who' }, opts.username ? `${opts.username} ` : '', h('button', { class: 'link', onClick: opts.onLogout }, 'Salir'))), main);
 
   function render() {
     clear(nav);
@@ -65,7 +71,7 @@ export async function startApp(root: HTMLElement, store: Store) {
     const days = last ? daysSince(last, today()) : null;
     if (days !== null && days <= 7) return document.createDocumentFragment();
     return h('div', { class: 'banner' }, days === null ? 'Aún no has exportado un respaldo. ' : `Último respaldo hace ${days} días. `,
-      'Los datos viven solo en este navegador. ', h('button', { class: 'link', onClick: () => go('history') }, 'Ir a respaldo'));
+      'Los datos viven en la base de datos de XAMPP; el respaldo JSON es una copia extra. ', h('button', { class: 'link', onClick: () => go('history') }, 'Ir a respaldo'));
   }
 
   /* ---------- Panel ---------- */

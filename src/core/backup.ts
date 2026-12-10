@@ -1,4 +1,4 @@
-import type { SaleSample } from './calc';
+import type { SaleSample } from './calc.ts';
 import {
   CONDITIONS,
   PRICE_KINDS,
@@ -8,7 +8,7 @@ import {
   type DataSet,
   type Observation,
   type Product,
-} from './types';
+} from './types.ts';
 
 export const BACKUP_VERSION = 1;
 

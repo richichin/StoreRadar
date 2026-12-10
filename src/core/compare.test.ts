@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildRows, daysSince, filterRows, latestObservation, sortRows } from './compare';
-import { checkObservation, parseNum } from './forms';
-import type { DataSet, Observation, Product } from './types';
+import { buildRows, daysSince, filterRows, latestObservation, sortRows } from './compare.ts';
+import { checkObservation, parseNum } from './forms.ts';
+import type { DataSet, Observation, Product } from './types.ts';
 
 const T = '2026-12-10T00:00:00.000Z';
 const prod = (id: string, over: Partial<Product> = {}): Product => ({

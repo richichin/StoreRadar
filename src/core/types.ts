@@ -1,4 +1,4 @@
-import type { SaleSample } from './calc';
+import type { SaleSample } from './calc.ts';
 
 export type Condition = 'new' | 'used' | 'refurbished' | 'parts' | 'other';
 export const CONDITIONS: readonly Condition[] = ['new', 'used', 'refurbished', 'parts', 'other'];

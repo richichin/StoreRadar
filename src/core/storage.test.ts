@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { exportBackup, parseBackup } from './backup';
-import { IdbStore } from './idbStore';
-import { MemoryStore, type Store } from './store';
-import type { CostScenario, DataSet, Observation, Product } from './types';
+import { exportBackup, parseBackup } from './backup.ts';
+import { IdbStore } from './idbStore.ts';
+import { MemoryStore, type Store } from './store.ts';
+import type { CostScenario, DataSet, Observation, Product } from './types.ts';
 
 const NOW = '2026-12-10T12:00:00.000Z';
 

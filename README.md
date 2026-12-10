@@ -20,7 +20,9 @@ npm install
 npm test        # pruebas
 npm run dev     # servidor local
 npm run build   # build de producción
-npm run server  # servidor local para la API de eBay (opcional)
+npm run db:setup  # crea la base y el usuario en XAMPP (una vez)
+npm start         # construye y sirve todo en http://localhost:8787
+npm run server    # solo el servidor (para usar con npm run dev)
 ```
 
 ## Convenciones
@@ -28,4 +30,5 @@ npm run server  # servidor local para la API de eBay (opcional)
 - Los cálculos viven en `src/core` y son puros (sin DOM ni almacenamiento).
 - `null` = dato ausente ("Sin calcular" / "Sin datos"); `0` = cero confirmado.
 - Los respaldos JSON con datos de investigación están en `.gitignore`: el repo es público.
+- [x] Login de una cuenta y base de datos MariaDB (XAMPP): ver [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md)
 - [x] Anuncios activos por API Browse (servidor local, ver [docs/CONFIGURAR_EBAY.md](docs/CONFIGURAR_EBAY.md)); las ventas siguen siendo captura manual

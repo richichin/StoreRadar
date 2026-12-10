@@ -7,8 +7,8 @@ import {
   type MaxBuy,
   type Maybe,
   type TimeToSellResult,
-} from './calc';
-import type { Condition, CostScenario, DataSet, Observation, Product, SoldUnit } from './types';
+} from './calc.ts';
+import type { Condition, CostScenario, DataSet, Observation, Product, SoldUnit } from './types.ts';
 
 export interface Row {
   product: Product;

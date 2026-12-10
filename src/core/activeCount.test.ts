@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { withActiveCount } from './activeCount';
-import type { DataSet, Product } from './types';
+import { withActiveCount } from './activeCount.ts';
+import type { DataSet, Product } from './types.ts';
 
 const T = '2026-12-10T00:00:00.000Z';
 const product: Product = { id: 'p', name: 'x', upc: null, partNumber: null, category: 'A', condition: 'used', searchFilters: 'US', notes: '', createdAt: T, updatedAt: T };

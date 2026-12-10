@@ -1,4 +1,4 @@
-import type { Observation } from './types';
+import type { Observation } from './types.ts';
 
 export type NumParse = { value: number | null; error?: string };
 

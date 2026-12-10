@@ -1,5 +1,5 @@
-import type { Store } from './store';
-import type { CostScenario, DataSet, Observation, Product } from './types';
+import type { Store } from './store.ts';
+import type { CostScenario, DataSet, Observation, Product } from './types.ts';
 
 const STORES = ['products', 'observations', 'scenarios'] as const;
 type StoreName = (typeof STORES)[number];

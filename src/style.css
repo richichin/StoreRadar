@@ -36,3 +36,5 @@ th.sort { cursor:pointer; user-select:none; } td.num,th.num { text-align:right; 
 .bartrack { background:#eef1f6; border-radius:4px; height:12px; overflow:hidden; }
 .barfill { background:var(--accent); height:100%; border-radius:4px; }
 .barval { font-variant-numeric:tabular-nums; font-size:13px; min-width:72px; text-align:right; }
+.who { margin-left:auto; color:#cbd5e1; } .who .link { color:#fff; }
+.loginbox { max-width:380px; margin:12vh auto 0; }

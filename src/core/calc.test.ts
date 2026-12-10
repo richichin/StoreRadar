@@ -6,7 +6,7 @@ import {
   median,
   salesPerListing,
   timeToSell,
-} from './calc';
+} from './calc.ts';
 
 describe('ejemplo ficticio del documento', () => {
   it('60 vendidas en 30 días = 2 por día', () => {

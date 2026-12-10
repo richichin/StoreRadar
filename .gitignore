@@ -10,3 +10,4 @@ storeradar-*.json
 .env
 .env.*
 !.env.example
+*.sql
