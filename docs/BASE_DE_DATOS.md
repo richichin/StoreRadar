@@ -35,7 +35,7 @@ Al iniciar sesión, si la base está vacía y el navegador tiene datos de versio
 Por defecto, XAMPP deja `root` **sin contraseña** y MySQL escuchando en **todas las interfaces** (`0.0.0.0:3306`). Eso expone todas tus bases a tu red local. Recomendado, fuera de este repo:
 
 - Ponerle contraseña a `root` (phpMyAdmin → Cuentas de usuario, o `mysqladmin`).
-- En `C:\xampp\mysql\bin\my.ini`, sección `[mysqld]`, agregar `bind-address=127.0.0.1` y reiniciar MySQL.
+- En el `my.ini` de tu MySQL (panel de XAMPP → MySQL → Config → my.ini; en esta máquina la carpeta de datos es `D:\webserver\mysql\data`, no `C:\xampp`), sección `[mysqld]`, agregar `bind-address=127.0.0.1` y reiniciar MySQL.
 
 Si le pones contraseña a `root`, `npm run db:setup` necesita `DB_ADMIN_PASSWORD` en el entorno.
 
