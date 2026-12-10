@@ -24,7 +24,7 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
 }
 
 export const auth = {
-  status: () => api<{ hasUser: boolean; authenticated: boolean; username: string | null }>('GET', '/api/auth/status'),
+  status: () => api<{ hasUser: boolean; setupAllowed: boolean; authenticated: boolean; username: string | null }>('GET', '/api/auth/status'),
   setup: (username: string, password: string) => api<{ ok: true }>('POST', '/api/auth/setup', { username, password }),
   login: (username: string, password: string) => api<{ ok: true }>('POST', '/api/auth/login', { username, password }),
   logout: () => api<{ ok: true }>('POST', '/api/auth/logout', {}),

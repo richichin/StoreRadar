@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  hashPassword, hashToken, isAllowedHost, isAllowedOrigin, LoginLimiter, newToken,
+  hashPassword, hashToken, isAllowedHost, isAllowedOrigin, LimiterMap, LoginLimiter, localOrigins, newToken,
   parseCookies, passwordProblem, sessionCookie, usernameProblem, verifyPassword,
 } from './auth';
 
@@ -57,15 +57,36 @@ describe('red local', () => {
     expect(isAllowedHost(undefined)).toBe(false);
   });
   it('acepta solo orígenes propios (puerto del servidor y de Vite)', () => {
-    const ports = [8787, 5173];
-    expect(isAllowedOrigin('http://localhost:5173', ports)).toBe(true);
-    expect(isAllowedOrigin('http://127.0.0.1:8787', ports)).toBe(true);
-    expect(isAllowedOrigin(undefined, ports)).toBe(true);
-    expect(isAllowedOrigin('http://evil.com', ports)).toBe(false);
-    expect(isAllowedOrigin('http://localhost:9999', ports)).toBe(false);
-    expect(isAllowedOrigin('https://localhost:5173', ports)).toBe(false);
-    expect(isAllowedOrigin('http://localhost.evil.com:5173', ports)).toBe(false);
-    expect(isAllowedOrigin('basura', ports)).toBe(false);
+    const o = localOrigins([8787, 5173]);
+    expect(isAllowedOrigin('http://localhost:5173', o)).toBe(true);
+    expect(isAllowedOrigin('http://127.0.0.1:8787', o)).toBe(true);
+    expect(isAllowedOrigin(undefined, o)).toBe(true);
+    expect(isAllowedOrigin('http://evil.com', o)).toBe(false);
+    expect(isAllowedOrigin('http://localhost:9999', o)).toBe(false);
+    expect(isAllowedOrigin('https://localhost:5173', o)).toBe(false);
+    expect(isAllowedOrigin('http://localhost.evil.com:5173', o)).toBe(false);
+    expect(isAllowedOrigin('basura', o)).toBe(false);
+  });
+  it('en producción: solo el dominio público, por HTTPS', () => {
+    const hosts = ['radar.example.com'];
+    const origins = ['https://radar.example.com'];
+    expect(isAllowedHost('radar.example.com', hosts)).toBe(true);
+    expect(isAllowedHost('radar.example.com:443', hosts)).toBe(true);
+    expect(isAllowedHost('localhost:8787', hosts)).toBe(false);
+    expect(isAllowedHost('evil.com', hosts)).toBe(false);
+    expect(isAllowedOrigin('https://radar.example.com', origins)).toBe(true);
+    expect(isAllowedOrigin('http://radar.example.com', origins)).toBe(false);
+    expect(isAllowedOrigin('https://radar.example.com.evil.com', origins)).toBe(false);
+  });
+  it('la cookie lleva Secure solo cuando se pide', () => {
+    expect(sessionCookie('t', 1)).not.toContain('Secure');
+    expect(sessionCookie('t', 1, true)).toContain('; Secure');
+  });
+  it('limitadores por IP: bloquear a una no bloquea a otra', () => {
+    const m = new LimiterMap(() => new LoginLimiter(2, 60_000, () => 0));
+    m.get('1.1.1.1').fail(); m.get('1.1.1.1').fail();
+    expect(m.get('1.1.1.1').retryAfter()).toBeGreaterThan(0);
+    expect(m.get('2.2.2.2').retryAfter()).toBe(0);
   });
 });
 

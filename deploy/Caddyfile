@@ -1,0 +1,6 @@
+# Caddy obtiene y renueva el certificado HTTPS solo (Let's Encrypt).
+# {$DOMAIN} viene del .env (por ejemplo radar.tudominio.com).
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8787
+}

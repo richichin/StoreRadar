@@ -1,28 +1,28 @@
 /**
- * Servidor local de StoreRadar: API + sesión + base de datos (XAMPP/MariaDB) + eBay Browse.
- * Escucha solo en 127.0.0.1. Uso: npm run server
+ * Servidor de StoreRadar: API + sesión + base de datos (MariaDB/MySQL) + eBay Browse + interfaz estática.
+ * Local: escucha solo en 127.0.0.1. Producción: ver docs/DESPLIEGUE_VPS.md.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import {
-  hashPassword, hashToken, isAllowedHost, isAllowedOrigin, LoginLimiter, newToken, parseCookies,
+  hashPassword, hashToken, isAllowedHost, isAllowedOrigin, LimiterMap, newToken, parseCookies,
   passwordProblem, SESSION_COOKIE, SESSION_DAYS, sessionCookie, usernameProblem, verifyPassword,
 } from './auth.ts';
+import { loadConfig } from './config.ts';
 import { dbConfigFromEnv, Repo, type SessionUser } from './db.ts';
 import { CONDITION_IDS, EbayClient, EbayError, type Condition } from './ebay.ts';
 import { validateDataSet, validateRecord } from './validate.ts';
 
-const PORT = Number(process.env.PORT ?? 8787);
+const cfg = loadConfig(process.env);
 const repo = new Repo(dbConfigFromEnv(process.env));
 const ebay =
   process.env.EBAY_CLIENT_ID && process.env.EBAY_CLIENT_SECRET
     ? new EbayClient({ clientId: process.env.EBAY_CLIENT_ID, clientSecret: process.env.EBAY_CLIENT_SECRET, marketplace: process.env.EBAY_MARKETPLACE })
     : null;
-const limiter = new LoginLimiter();
+const limiters = new LimiterMap();
 const DUMMY_HASH = await hashPassword('relleno-para-igualar-tiempos');
 const DIST = resolve('dist');
-const ORIGIN_PORTS = [PORT, Number(process.env.DEV_PORT ?? 5173)];
 
 class HttpError extends Error {
   status: number;
@@ -32,9 +32,32 @@ class HttpError extends Error {
   }
 }
 
+/** Encabezados de seguridad en todas las respuestas. */
+function securityHeaders(): Record<string, string> {
+  const h: Record<string, string> = {
+    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+  };
+  if (cfg.secureCookies) h['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+  return h;
+}
+
 function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers });
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...securityHeaders(), ...headers });
   res.end(JSON.stringify(body));
+}
+
+/** IP del cliente. Solo se confía en X-Forwarded-For si hay un proxy propio delante (TRUST_PROXY=1). */
+function clientIp(req: IncomingMessage): string {
+  if (cfg.trustProxy) {
+    const xff = req.headers['x-forwarded-for'];
+    const first = (Array.isArray(xff) ? xff[0] : xff)?.split(',')[0]?.trim();
+    if (first) return first;
+  }
+  return req.socket.remoteAddress ?? 'desconocida';
 }
 
 async function readJson(req: IncomingMessage, limit: number): Promise<unknown> {
@@ -57,21 +80,32 @@ async function currentUser(req: IncomingMessage): Promise<SessionUser | null> {
   return token ? repo.sessionUser(hashToken(token)) : null;
 }
 
-async function startSession(res: ServerResponse, userId: number) {
+async function startSession(userId: number) {
   const token = newToken();
   await repo.createSession(userId, hashToken(token), SESSION_DAYS);
-  return { 'Set-Cookie': sessionCookie(token, SESSION_DAYS * 86400) };
+  return { 'Set-Cookie': sessionCookie(token, SESSION_DAYS * 86400, cfg.secureCookies) };
 }
 
-const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.ico': 'image/x-icon', '.png': 'image/png' };
 
 function serveStatic(url: string, res: ServerResponse): boolean {
   if (!existsSync(DIST)) return false;
-  const path = normalize(decodeURIComponent(url.split('?')[0]!)).replace(/^([/\\])+/, '');
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(url.split('?')[0]!);
+  } catch {
+    return false;
+  }
+  const path = normalize(decoded).replace(/^([/\\])+/, '');
   let file = resolve(join(DIST, path || 'index.html'));
   if (!file.startsWith(DIST)) return false; // evita salir de dist/
   if (!existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html');
-  res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' });
+  const immutable = file.includes(`${join(DIST, 'assets')}`);
+  res.writeHead(200, {
+    'Content-Type': MIME[extname(file)] ?? 'application/octet-stream',
+    'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+    ...securityHeaders(),
+  });
   res.end(readFileSync(file));
   return true;
 }
@@ -83,17 +117,20 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, path: string
   /* ---- sesión ---- */
   if (path === '/api/auth/status' && method === 'GET') {
     const user = await currentUser(req);
-    return send(res, 200, { hasUser: (await repo.userCount()) > 0, authenticated: user !== null, username: user?.username ?? null });
+    const hasUser = (await repo.userCount()) > 0;
+    return send(res, 200, { hasUser, setupAllowed: cfg.webSetup && !hasUser, authenticated: user !== null, username: user?.username ?? null });
   }
   if (path === '/api/auth/setup' && method === 'POST') {
+    if (!cfg.webSetup) throw new HttpError(403, 'La cuenta se crea desde la terminal del servidor: npm run user:create.');
     if ((await repo.userCount()) > 0) throw new HttpError(403, 'La cuenta ya existe. Inicia sesión.');
     const b = await body();
     const problem = usernameProblem(b.username) ?? passwordProblem(b.password);
     if (problem) throw new HttpError(400, problem);
     const id = await repo.createUser(b.username as string, await hashPassword(b.password as string));
-    return send(res, 200, { ok: true }, await startSession(res, id));
+    return send(res, 200, { ok: true }, await startSession(id));
   }
   if (path === '/api/auth/login' && method === 'POST') {
+    const limiter = limiters.get(clientIp(req));
     const wait = limiter.retryAfter();
     if (wait) throw new HttpError(429, `Demasiados intentos. Espera ${wait} segundos.`);
     const b = await body();
@@ -104,12 +141,12 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, path: string
       throw new HttpError(401, 'Usuario o contraseña incorrectos.');
     }
     limiter.success();
-    return send(res, 200, { ok: true }, await startSession(res, user.id));
+    return send(res, 200, { ok: true }, await startSession(user.id));
   }
   if (path === '/api/auth/logout' && method === 'POST') {
     const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
     if (token) await repo.deleteSession(hashToken(token));
-    return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie('', 0) });
+    return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie('', 0, cfg.secureCookies) });
   }
 
   /* ---- a partir de aquí se requiere sesión ---- */
@@ -162,16 +199,24 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, path: string
   throw new HttpError(404, 'No encontrado.');
 }
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   try {
-    if (!isAllowedHost(req.headers.host)) throw new HttpError(403, 'Host no permitido.');
     const url = req.url ?? '/';
     const path = url.split('?')[0]!;
+
+    // Comprobación de salud para Docker/monitoreo: sin sesión ni host; no revela datos.
+    if (path === '/healthz' && req.method === 'GET') {
+      const ok = await repo.ping().then(() => true, () => false);
+      return send(res, ok ? 200 : 503, { ok });
+    }
+
+    if (!isAllowedHost(req.headers.host, cfg.allowedHosts)) throw new HttpError(403, 'Host no permitido.');
     if (path.startsWith('/api/')) {
       if (req.method !== 'GET') {
-        if (!isAllowedOrigin(req.headers.origin, ORIGIN_PORTS)) throw new HttpError(403, 'Origen no permitido.');
-        if (!(req.headers['content-type'] ?? '').startsWith('application/json') && req.headers['content-length'] !== '0' && req.headers['content-length'] !== undefined)
-          throw new HttpError(415, 'Se requiere application/json.');
+        if (!isAllowedOrigin(req.headers.origin, cfg.allowedOrigins)) throw new HttpError(403, 'Origen no permitido.');
+        const ct = req.headers['content-type'] ?? '';
+        const len = req.headers['content-length'];
+        if (!ct.startsWith('application/json') && len !== '0' && len !== undefined) throw new HttpError(415, 'Se requiere application/json.');
       }
       return await handleApi(req, res, path);
     }
@@ -183,7 +228,21 @@ createServer(async (req, res) => {
     console.error('Error interno:', e instanceof Error ? e.message : e);
     send(res, 500, { error: 'Error interno del servidor.' });
   }
-}).listen(PORT, '127.0.0.1', async () => {
-  const dbOk = await repo.ping().then(() => true, () => false);
-  console.log(`StoreRadar en http://127.0.0.1:${PORT} · base de datos ${dbOk ? 'OK' : 'NO DISPONIBLE (¿XAMPP/MySQL encendido? ¿npm run db:setup?)'} · eBay ${ebay ? 'configurado' : 'sin configurar'}`);
 });
+
+// Las tablas se crean/actualizan al arrancar (idempotente). Si la base no está lista, se avisa y se sigue.
+const schemaOk = await repo.ensureSchema().then(() => true, (e) => {
+  console.error('No se pudo preparar la base de datos:', e instanceof Error ? e.message : e);
+  return false;
+});
+
+server.listen(cfg.port, cfg.bindHost, () => {
+  console.log(`StoreRadar en ${cfg.production ? 'producción' : 'modo local'} · ${cfg.bindHost}:${cfg.port} · base de datos ${schemaOk ? 'OK' : 'NO DISPONIBLE (¿MySQL encendido? ¿credenciales en .env?)'} · eBay ${ebay ? 'configurado' : 'sin configurar'}`);
+});
+
+for (const sig of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(sig, () => {
+    server.close(() => void repo.close().finally(() => process.exit(0)));
+    setTimeout(() => process.exit(0), 5000).unref();
+  });
+}

@@ -61,28 +61,58 @@ export function parseCookies(header: string | undefined): Record<string, string>
   return out;
 }
 
-export function sessionCookie(token: string, maxAgeSeconds: number): string {
-  return `${SESSION_COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAgeSeconds}`;
+export function sessionCookie(token: string, maxAgeSeconds: number, secure = false): string {
+  return `${SESSION_COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAgeSeconds}${secure ? '; Secure' : ''}`;
 }
 
-/** Protege contra DNS rebinding: solo se atienden peticiones dirigidas a localhost. */
-export function isAllowedHost(host: string | undefined): boolean {
+/** Hosts locales (desarrollo y uso en tu computadora). */
+export const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+/**
+ * Protege contra DNS rebinding: solo se atienden peticiones dirigidas a un host permitido
+ * (sin puerto en la lista; se ignora el puerto de la petición).
+ */
+export function isAllowedHost(host: string | undefined, allowed: string[] = LOCAL_HOSTS): boolean {
   if (!host) return false;
   const h = host.toLowerCase().replace(/:\d+$/, '');
-  return h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
+  return allowed.includes(h);
+}
+
+/** Orígenes propios en uso local: el servidor y Vite (desarrollo), por HTTP. */
+export function localOrigins(ports: number[]): string[] {
+  return ports.flatMap((p) => [`http://localhost:${p}`, `http://127.0.0.1:${p}`]);
 }
 
 /**
- * Para peticiones que cambian datos: el Origin, si viene, debe estar en la lista de orígenes propios
- * (el puerto del servidor y el de Vite en desarrollo). Anti-CSRF.
+ * Para peticiones que cambian datos: el Origin, si viene, debe ser uno de los orígenes propios
+ * (comparación exacta de esquema, host y puerto). Anti-CSRF.
  */
-export function isAllowedOrigin(origin: string | undefined, allowedPorts: number[]): boolean {
+export function isAllowedOrigin(origin: string | undefined, allowedOrigins: string[]): boolean {
   if (!origin) return true; // no es una petición de navegador entre sitios
   try {
-    const o = new URL(origin);
-    return o.protocol === 'http:' && isAllowedHost(o.host) && allowedPorts.includes(Number(o.port || 80));
+    return allowedOrigins.includes(new URL(origin).origin);
   } catch {
     return false;
+  }
+}
+
+/** Un limitador por clave (p. ej. IP), para que un atacante no bloquee tu propio acceso. */
+export class LimiterMap {
+  private map = new Map<string, LoginLimiter>();
+  private make: () => LoginLimiter;
+  private maxKeys: number;
+  constructor(make: () => LoginLimiter = () => new LoginLimiter(), maxKeys = 5000) {
+    this.make = make;
+    this.maxKeys = maxKeys;
+  }
+  get(key: string): LoginLimiter {
+    let l = this.map.get(key);
+    if (!l) {
+      if (this.map.size >= this.maxKeys) this.map.clear(); // evita crecer sin límite
+      l = this.make();
+      this.map.set(key, l);
+    }
+    return l;
   }
 }
 

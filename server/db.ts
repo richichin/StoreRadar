@@ -1,5 +1,6 @@
 import mysql from 'mysql2/promise';
 import type { Store } from '../src/core/store.ts';
+import { SCHEMA } from './schema.ts';
 import type { CostScenario, DataSet, Observation, Product } from '../src/core/types.ts';
 
 export interface DbConfig {
@@ -43,7 +44,16 @@ export class Repo implements Store {
     await this.pool.query('SELECT 1');
   }
 
+  /** Crea las tablas si no existen (idempotente). */
+  async ensureSchema() {
+    for (const stmt of SCHEMA) await this.pool.query(stmt);
+  }
+
   /* ---- usuarios y sesiones ---- */
+  async setPassword(userId: number, passwordHash: string) {
+    await this.pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, userId]);
+    await this.pool.query('DELETE FROM sessions WHERE user_id = ?', [userId]); // cierra sesiones abiertas
+  }
   async userCount(): Promise<number> {
     const [rows] = await this.pool.query('SELECT COUNT(*) AS n FROM users');
     return Number((rows as Row[])[0]!.n);

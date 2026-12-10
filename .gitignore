@@ -11,3 +11,5 @@ storeradar-*.json
 .env.*
 !.env.example
 *.sql
+.env.production
+!.env.production.example

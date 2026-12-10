@@ -11,7 +11,9 @@
     "test:watch": "vitest",
     "server": "node --env-file-if-exists=.env server/index.ts",
     "db:setup": "node server/setup-db.ts",
-    "start": "npm run build && node --env-file-if-exists=.env server/index.ts"
+    "start": "npm run build && node --env-file-if-exists=.env server/index.ts",
+    "user:create": "node --env-file-if-exists=.env server/create-user.ts",
+    "start:prod": "node server/index.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -22,5 +24,8 @@
   },
   "dependencies": {
     "mysql2": "^3.26.6"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

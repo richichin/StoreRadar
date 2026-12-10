@@ -38,6 +38,10 @@ async function main() {
     return;
   }
   if (!status.authenticated) {
+    if (!status.hasUser && !status.setupAllowed) {
+      root.textContent = 'Aún no hay ninguna cuenta. Créala en la terminal del servidor con: npm run user:create -- tu-usuario (ver docs/DESPLIEGUE_VPS.md).';
+      return;
+    }
     await showLogin(root, status.hasUser ? 'login' : 'setup');
     status = await auth.status();
   }
