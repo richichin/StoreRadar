@@ -1,0 +1,78 @@
+# Guía de captura (piloto)
+
+Objetivo: que las observaciones de distintos modelos y fechas sean **comparables**. Una medición es una foto del mercado; solo se comparan fotos tomadas con los mismos filtros y ventanas.
+
+> Los nombres exactos de los menús de Seller Hub pueden cambiar. Si algo no coincide, conserva la idea: mismos filtros, misma fecha de cierre, misma unidad.
+
+## 1. Antes de empezar (una sola vez por categoría)
+
+Define y **anota en el campo "Filtros" del producto** estos cuatro valores, y no los cambies durante el piloto:
+
+| Filtro | Valor sugerido | Por qué |
+|---|---|---|
+| Mercado | eBay Estados Unidos | La spec empieza en EE. UU. y USD. |
+| Condición | La del producto (nuevo, usado…) | Usado y nuevo tienen precio y demanda distintos. |
+| Formato de venta | El mismo para todos (p. ej. todos los formatos) | Subastas y precio fijo no se mezclan. |
+| Categoría | La de la categoría piloto | Evita ruido de otras categorías. |
+
+Elige **una categoría** y **15 a 20 modelos exactos**. Carga los modelos en *Catálogo → Carga masiva*, con una línea por modelo:
+
+```
+Sony WH-1000XM4 ; Audio ; usado
+```
+
+## 2. Por cada modelo (≈ 3 minutos)
+
+1. En Seller Hub abre **Product Research** y busca el **modelo exacto**.
+2. Aplica los filtros fijos de la sección 1.
+3. **Excluye** accesorios, paquetes y artículos para piezas si no forman parte de la búsqueda.
+4. Elige una **fecha de cierre** y úsala en las dos ventanas: últimos 7 y últimos 30 días completos que terminan ese día.
+5. Anota las ventas de cada ventana y el precio medio vendido (si lo muestra, es un **promedio**).
+6. Con filtros equivalentes, cuenta los **anuncios activos** hoy (o usa el botón de la API, ver más abajo).
+7. Si eBay muestra el **sell-through**, cópialo tal cual (es un campo aparte).
+8. Si tienes fechas de publicación y venta **del mismo anuncio**, agrégalas como muestras.
+
+## 3. Qué escribir en cada campo
+
+| Campo de StoreRadar | Qué poner | Si no lo tienes |
+|---|---|---|
+| Fecha de consulta | El día que miraste | — (obligatoria) |
+| Cierre de las ventanas | La fecha de cierre común de 7 y 30 días | Déjalo vacío; la tabla lo marcará como faltante |
+| Vendidas 7 / 30 días | Unidades vendidas de cada ventana | **Vacío** |
+| Unidad de las ventas | *unidades* o *anuncios vendidos*, según lo que muestre la fuente | — |
+| Anuncios activos | Conteo al consultar | **Vacío** |
+| Precio de referencia | El precio de eBay en USD | **Vacío** |
+| El precio es | *promedio*, *mediana* o *manual* | — |
+| Sell-through | Porcentaje oficial de eBay | **Vacío** |
+| Fuente | Dónde lo viste (p. ej. "Seller Hub – Product Research") | — |
+| Filtros usados | Resumen de los filtros de la sección 1 | — |
+
+## 4. Reglas que evitan datos engañosos
+
+- **Vacío ≠ 0.** Escribe `0` solo si confirmaste que hubo cero ventas o cero anuncios. Si no pudiste verlo, déjalo vacío.
+- **Misma fecha de cierre** en 7 y 30 días. Si no coinciden, no son comparables.
+- **No mezcles unidades.** Si un modelo reporta "anuncios vendidos" y otro "unidades", usa el filtro *Unidad de venta* en Comparar.
+- **Las ventas de 7 días no pueden superar las de 30.** La app lo rechaza.
+- **La fecha de venta no puede ser anterior a la de publicación.** La app lo rechaza.
+- **Anuncios activos son una foto de hoy**; las ventas son de un período pasado. Por eso *ventas por anuncio* no predice cuántos días tardará tu artículo en venderse.
+- **Una nueva fecha crea historial; editar corrige.** Si te equivocaste, edita. Si pasó una semana, crea otra observación.
+
+## 5. Usar la API de anuncios activos (opcional)
+
+Si configuraste las claves ([CONFIGURAR_EBAY.md](CONFIGURAR_EBAY.md)), el botón **Actualizar anuncios activos** en *Comparar* rellena ese campo. Antes de fiarte, compara el conteo de 2 o 3 modelos con lo que ves en eBay: la API usa el modelo y la condición, pero no tus filtros de formato ni categoría.
+
+## 6. Ritmo sugerido
+
+- **Semana 1:** captura los 15 a 20 modelos con la misma fecha de cierre (el mismo día, si puedes).
+- **Después:** repite cada 1 o 2 semanas. El panel marca como desactualizada cualquier medición con más de 14 días.
+- **Respalda** (Historial → Exportar) al terminar cada sesión de captura. Guarda el JSON fuera del repositorio.
+
+## 7. Checklist del piloto
+
+- [ ] Una categoría, 15 a 20 modelos exactos cargados
+- [ ] Filtros fijos anotados y aplicados igual a todos
+- [ ] Todas las observaciones con la misma fecha de cierre
+- [ ] Ningún cero sin confirmar
+- [ ] Costos de la calculadora llenos (comisiones reales de tu cuenta)
+- [ ] Respaldo exportado
+- [ ] Revisados los campos que **no** pudiste consultar: si siempre faltan, quítalos de la ficha

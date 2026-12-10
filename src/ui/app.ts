@@ -8,9 +8,10 @@ import {
   CONDITIONS, PRICE_KINDS, SOLD_UNITS,
   type Condition, type CostScenario, type DataSet, type Observation, type PriceKind, type Product, type SoldUnit,
 } from '../core/types';
+import { buildDashboard, STALE_DAYS } from '../core/dashboard';
 import { clear, h } from './dom';
 
-type View = 'compare' | 'catalog' | 'observation' | 'calc' | 'history';
+type View = 'dashboard' | 'compare' | 'catalog' | 'observation' | 'calc' | 'history';
 const COND_ES: Record<Condition, string> = { new: 'Nuevo', used: 'Usado', refurbished: 'Reacondicionado', parts: 'Para piezas', other: 'Otro' };
 const UNIT_ES: Record<SoldUnit, string> = { units: 'unidades', listings: 'anuncios vendidos' };
 const KIND_ES: Record<PriceKind, string> = { average: 'promedio', median: 'mediana', manual: 'manual' };
@@ -38,7 +39,7 @@ const val = (t: string | null, fallback = 'Sin calcular') => (t === null ? NA(fa
 
 export async function startApp(root: HTMLElement, store: Store) {
   const state: State = {
-    data: await store.load(), view: 'compare', sortKey: 'daily30', sortDir: 'desc',
+    data: await store.load(), view: 'dashboard', sortKey: 'daily30', sortDir: 'desc',
     filter: { category: '', condition: '', unit: '' }, editProductId: null, obsEdit: null,
     calcProductId: '', histProductId: '', notice: null,
   };
@@ -51,11 +52,11 @@ export async function startApp(root: HTMLElement, store: Store) {
 
   function render() {
     clear(nav);
-    const tabs: [View, string][] = [['compare', 'Comparar'], ['catalog', 'Catálogo'], ['observation', 'Nueva observación'], ['calc', 'Calculadora'], ['history', 'Historial y respaldo']];
+    const tabs: [View, string][] = [['dashboard', 'Panel'], ['compare', 'Comparar'], ['catalog', 'Catálogo'], ['observation', 'Nueva observación'], ['calc', 'Calculadora'], ['history', 'Historial y respaldo']];
     for (const [v, label] of tabs) nav.append(h('button', { class: state.view === v ? 'on' : '', onClick: () => { if (v === 'observation') state.obsEdit = null; go(v); } }, label));
     clear(main);
     main.append(backupBanner());
-    main.append({ compare: compareView, catalog: catalogView, observation: observationView, calc: calcView, history: historyView }[state.view]());
+    main.append({ dashboard: dashboardView, compare: compareView, catalog: catalogView, observation: observationView, calc: calcView, history: historyView }[state.view]());
   }
 
   function backupBanner(): Node {
@@ -65,6 +66,33 @@ export async function startApp(root: HTMLElement, store: Store) {
     if (days !== null && days <= 7) return document.createDocumentFragment();
     return h('div', { class: 'banner' }, days === null ? 'Aún no has exportado un respaldo. ' : `Último respaldo hace ${days} días. `,
       'Los datos viven solo en este navegador. ', h('button', { class: 'link', onClick: () => go('history') }, 'Ir a respaldo'));
+  }
+
+  /* ---------- Panel ---------- */
+  function dashboardView(): Node {
+    const d = buildDashboard(buildRows(state.data), today());
+    if (!d.totalProducts) return h('div', { class: 'card' }, h('h2', {}, 'Panel'), 'Aún no hay productos. Empieza en el Catálogo con la carga masiva.');
+    const kpi = (label: string, value: number, cls = '') => h('div', { class: 'kpi' }, h('small', {}, label), h('div', { class: `big ${cls}` }, String(value)));
+    const open = (r: Row) => h('button', { class: 'link', onClick: () => { state.calcProductId = r.product.id; go('calc'); } }, r.product.name);
+    const bars = (title: string, rows: Row[], pick: (r: Row) => number, fmt: (n: number) => string, hint: string) => {
+      const max = Math.max(...rows.map(pick), 0);
+      return h('div', { class: 'card' }, h('h2', {}, title), h('p', { class: 'hint' }, hint),
+        rows.length ? rows.map((r) => h('div', { class: 'barrow' }, h('div', { class: 'barname' }, open(r)),
+          h('div', { class: 'bartrack' }, h('div', { class: 'barfill', style: `width:${max > 0 ? Math.max((pick(r) / max) * 100, 1) : 1}%` })), h('div', { class: 'barval' }, fmt(pick(r)))))
+          : h('p', { class: 'na' }, 'Sin datos suficientes todavía.'));
+    };
+    return h('div', {},
+      d.mixedUnits && h('div', { class: 'banner' }, 'Hay observaciones con distintas unidades de venta (unidades y anuncios vendidos). No las compares entre sí.'),
+      h('div', { class: 'card' }, h('h2', {}, 'Estado del piloto'), h('div', { class: 'kpis' },
+        kpi('Productos', d.totalProducts), kpi('Con medición', d.measured), kpi('Sin medición', d.withoutMeasurement, d.withoutMeasurement ? 'warn' : ''),
+        kpi(`Desactualizadas (> ${STALE_DAYS} días)`, d.stale, d.stale ? 'warn' : ''), kpi('Con datos faltantes', d.incomplete, d.incomplete ? 'warn' : ''))),
+      h('div', { class: 'cols' },
+        bars('Más ventas por día (30 días)', d.topDaily, (r) => r.daily30 as number, (n) => `${n.toFixed(2)} /día`, 'Ritmo de ventas. No dice cuánto dejas de ganancia.'),
+        bars('Más ventas por anuncio activo', d.topRatio, (r) => r.ratio as number, (n) => n.toFixed(2), 'Vendidas en 30 días ÷ anuncios activos de hoy. Compara un período pasado con una foto de hoy.'),
+        bars('Mayor tope de compra', d.buyable, (r) => r.maxBuy!.value, (n) => `$${n.toFixed(2)}`, 'Lo máximo que puedes pagar por unidad con tu ganancia objetivo (estimación).')),
+      h('div', { class: 'card tablewrap' }, h('h2', {}, `Requieren atención (${d.attention.length})`),
+        d.attention.length ? h('table', {}, h('tbody', {}, d.attention.map((a) => h('tr', {}, h('td', {}, open(a.row)), h('td', { class: 'warn' }, a.reasons.join(' · '))))))
+          : h('p', { class: 'ok' }, 'Todas las mediciones están al día y completas.')));
   }
 
   /* ---------- Comparar ---------- */

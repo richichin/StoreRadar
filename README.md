@@ -3,13 +3,14 @@
 Radar de ventas para eBay: compara productos candidatos para reventa, calcula cuánto pagar por ellos y muestra qué tan reciente es la evidencia.
 
 Especificación completa: [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md)
+Guía de captura del piloto: [docs/GUIA_CAPTURA.md](docs/GUIA_CAPTURA.md)
 
 ## Estado
 
 - [x] Módulo de cálculo con pruebas (`src/core/calc.ts`): ventas por día, ventas/competencia, tiempo hasta la venta, ganancia estimada, tope de compra
 - [x] Modelo de datos, almacenamiento (IndexedDB) y export/import JSON validado (`src/core`)
 - [x] Catálogo (con carga masiva) y formulario de observaciones
-- [x] Tabla comparativa y calculadora
+- [x] Panel (dashboard), tabla comparativa y calculadora
 - [x] Historial y respaldo
 
 ## Desarrollo
