@@ -12,8 +12,9 @@ import { buildDashboard, STALE_DAYS } from '../core/dashboard.ts';
 import { clear, h } from './dom.ts';
 import { discoverView } from './discoverView.ts';
 import { importView } from './importView.ts';
+import { opportunitiesView } from './opportunitiesView.ts';
 
-type View = 'dashboard' | 'discover' | 'compare' | 'catalog' | 'observation' | 'import' | 'calc' | 'history';
+type View = 'dashboard' | 'discover' | 'opportunities' | 'compare' | 'catalog' | 'observation' | 'import' | 'calc' | 'history';
 const COND_ES: Record<Condition, string> = { new: 'Nuevo', used: 'Usado', refurbished: 'Reacondicionado', parts: 'Para piezas', other: 'Otro' };
 const UNIT_ES: Record<SoldUnit, string> = { units: 'unidades', listings: 'anuncios vendidos' };
 const KIND_ES: Record<PriceKind, string> = { average: 'promedio', median: 'mediana', manual: 'manual' };
@@ -34,7 +35,7 @@ interface State {
 const today = () => new Date().toLocaleDateString('en-CA');
 const nowIso = () => new Date().toISOString();
 const uid = () => crypto.randomUUID();
-const money = (n: Maybe) => (n === null ? null : `$${n.toFixed(2)}`);
+const money = (n: Maybe) => (n === null ? null : (n < 0 ? `-$${(-n).toFixed(2)}` : `$${n.toFixed(2)}`));
 
 const NA = (t = 'Sin calcular') => h('span', { class: 'na' }, t);
 const val = (t: string | null, fallback = 'Sin calcular') => (t === null ? NA(fallback) : t);
@@ -68,7 +69,7 @@ export async function startApp(root: HTMLElement, store: Store, opts: AppOptions
     return svg;
   };
   const NAV: { group: string; items: [View, string, string][] }[] = [
-    { group: 'Análisis', items: [['discover', 'Descubrir', 'M11 19a8 8 0 100-16 8 8 0 000 16z M21 21l-4.3-4.3'], ['dashboard', 'Panel', 'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z'], ['compare', 'Comparar', 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2']] },
+    { group: 'Análisis', items: [['discover', 'Descubrir', 'M11 19a8 8 0 100-16 8 8 0 000 16z M21 21l-4.3-4.3'], ['opportunities', 'Oportunidades', 'M12 2v20 M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6'], ['dashboard', 'Panel', 'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z'], ['compare', 'Comparar', 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2']] },
     { group: 'Datos', items: [['catalog', 'Catálogo', 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01'], ['observation', 'Nueva observación', 'M12 5v14 M5 12h14'], ['import', 'Importar de Seller Hub', 'M12 3v12 M7 10l5 5 5-5 M5 21h14'], ['history', 'Historial y respaldo', 'M12 7v5l3 2 M21 12a9 9 0 11-18 0 9 9 0 0118 0z']] },
     { group: 'Herramientas', items: [['calc', 'Calculadora', 'M5 3h14v18H5z M8 7h8 M8 12h2 M14 12h2 M8 16h2 M14 16h2']] },
   ];
@@ -98,7 +99,7 @@ export async function startApp(root: HTMLElement, store: Store, opts: AppOptions
     renderSidebar();
     clear(main);
     main.append(backupBanner());
-    main.append({ discover: () => discoverView({ data: () => state.data, store, reload, nowIso, uid, done: () => go('catalog') }), dashboard: dashboardView, compare: compareView, catalog: catalogView, observation: observationView, calc: calcView, history: historyView, import: () => importView({ data: () => state.data, store, reload, today, nowIso, uid, done: (id) => { state.histProductId = id; go('history'); } }) }[state.view]());
+    main.append({ opportunities: () => opportunitiesView({ data: () => state.data, store, reload, today, nowIso, uid, goCalc: (id) => { state.calcProductId = id; go('calc'); }, goImport: () => go('import'), done: (id) => { state.histProductId = id; go('history'); } }), discover: () => discoverView({ data: () => state.data, store, reload, nowIso, uid, done: () => go('catalog') }), dashboard: dashboardView, compare: compareView, catalog: catalogView, observation: observationView, calc: calcView, history: historyView, import: () => importView({ data: () => state.data, store, reload, today, nowIso, uid, done: (id) => { state.histProductId = id; go('history'); } }) }[state.view]());
   }
 
   function backupBanner(): Node {
@@ -131,7 +132,7 @@ export async function startApp(root: HTMLElement, store: Store, opts: AppOptions
       h('div', { class: 'cols' },
         bars('Más ventas por día (30 días)', d.topDaily, (r) => r.daily30 as number, (n) => `${n.toFixed(2)} /día`, 'Ritmo de ventas. No dice cuánto dejas de ganancia.'),
         bars('Más ventas por anuncio activo', d.topRatio, (r) => r.ratio as number, (n) => n.toFixed(2), 'Vendidas en 30 días ÷ anuncios activos de hoy. Compara un período pasado con una foto de hoy.'),
-        bars('Mayor tope de compra', d.buyable, (r) => r.maxBuy!.value, (n) => `$${n.toFixed(2)}`, 'Lo máximo que puedes pagar por unidad con tu ganancia objetivo (estimación).')),
+        bars('Mayor tope de compra', d.buyable, (r) => r.maxBuy!.value, (n) => (n < 0 ? `-$${(-n).toFixed(2)}` : `$${n.toFixed(2)}`), 'Lo máximo que puedes pagar por unidad con tu ganancia objetivo (estimación).')),
       h('div', { class: 'card tablewrap' }, h('h2', {}, `Requieren atención (${d.attention.length})`),
         d.attention.length ? h('table', {}, h('tbody', {}, d.attention.map((a) => h('tr', {}, h('td', {}, open(a.row)), h('td', { class: 'warn' }, a.reasons.join(' · '))))))
           : h('p', { class: 'ok' }, 'Todas las mediciones están al día y completas.')));

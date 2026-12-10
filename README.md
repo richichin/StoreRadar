@@ -35,4 +35,5 @@ npm run server    # solo el servidor (para usar con npm run dev)
 - [x] CI en GitHub Actions: tipos, pruebas (con MariaDB real), build y prueba de la imagen Docker (`.github/workflows/ci.yml`)
 - [x] Importador de Product Research (Seller Hub): pegar el texto, excluir accesorios y guardar 7 y 30 días
 - [x] Descubrir: ranking de lo más vendido a partir de una búsqueda amplia de Product Research
+- [x] Oportunidades: anuncios activos por debajo del tope de compra, desde la pestaña Active de Product Research ([guía](docs/GUIA_OPORTUNIDADES.md))
 - [x] Anuncios activos por API Browse (servidor local, ver [docs/CONFIGURAR_EBAY.md](docs/CONFIGURAR_EBAY.md)); las ventas siguen siendo captura manual

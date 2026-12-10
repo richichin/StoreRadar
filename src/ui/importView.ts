@@ -18,7 +18,7 @@ export interface ImportCtx {
   done: (productId: string) => void;
 }
 
-const money = (n: number | null) => (n === null ? 'Sin calcular' : `$${n.toFixed(2)}`);
+const money = (n: number | null) => (n === null ? 'Sin calcular' : (n < 0 ? `-$${(-n).toFixed(2)}` : `$${n.toFixed(2)}`));
 
 /** Importar lo que se copia de Seller Hub → Product Research (pestaña Sold). */
 export function importView(ctx: ImportCtx): Node {

@@ -40,16 +40,16 @@ export interface ParsedResearch {
 const MONTHS: Record<string, string> = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
 
 /** "Dec 9, 2026" → "2026-12-09" */
-function isoDate(s: string): string | null {
+export function isoDate(s: string): string | null {
   const m = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/.exec(s.trim());
   if (!m || !MONTHS[m[1]!]) return null;
   return `${m[3]}-${MONTHS[m[1]!]}-${m[2]!.padStart(2, '0')}`;
 }
 
-const money = (s: string) => Number(s.replace(/[$,\s]/g, ''));
-const MON = '[A-Z][a-z]{2} \\d{1,2}, \\d{4}';
+export const money = (s: string) => Number(s.replace(/[$,\s]/g, ''));
+export const MON = '[A-Z][a-z]{2} \\d{1,2}, \\d{4}';
 
-function labeled(text: string, label: string): string | null {
+export function labeled(text: string, label: string): string | null {
   const m = new RegExp(`(?:^|\\n)([^\\n]+)\\n${label}(?:\\n|$)`).exec(text);
   return m ? m[1]!.trim() : null;
 }
@@ -131,7 +131,7 @@ const ACCESSORY = /\b(ear ?pads?|earpads?|cushions?|cables?|cases?|batter(?:y|ie
  * Sugiere qué filas excluir: otros modelos y posibles accesorios. Es solo una sugerencia:
  * el usuario decide. Devuelve itemId → motivo.
  */
-export function suggestExclusions(rows: ResearchRow[], token: string | null): Map<string, string> {
+export function suggestExclusions(rows: { itemId: string; title: string }[], token: string | null): Map<string, string> {
   const out = new Map<string, string>();
   for (const r of rows) {
     if (token && !norm(r.title).includes(token)) out.set(r.itemId, 'Parece otro modelo');
