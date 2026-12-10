@@ -51,15 +51,49 @@ export async function startApp(root: HTMLElement, store: Store, opts: AppOptions
   const reload = async () => { state.data = await store.load(); };
   const go = (v: View) => { state.view = v; render(); };
 
-  const nav = h('nav');
+  const sidebar = h('aside', { class: 'sidebar' });
   const main = h('main');
-  root.append(h('header', {}, h('h1', {}, 'StoreRadar'), nav,
-    opts.onLogout && h('div', { class: 'who' }, opts.username ? `${opts.username} ` : '', h('button', { class: 'link', onClick: opts.onLogout }, 'Salir'))), main);
+  root.append(h('div', { class: 'shell' }, sidebar, main));
+
+  /** Icono de línea (24x24) a partir de los trazos de su path. */
+  const icon = (d: string) => {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', d);
+    svg.append(p);
+    return svg;
+  };
+  const NAV: { group: string; items: [View, string, string][] }[] = [
+    { group: 'Análisis', items: [['dashboard', 'Panel', 'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z'], ['compare', 'Comparar', 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2']] },
+    { group: 'Datos', items: [['catalog', 'Catálogo', 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01'], ['observation', 'Nueva observación', 'M12 5v14 M5 12h14'], ['history', 'Historial y respaldo', 'M12 7v5l3 2 M21 12a9 9 0 11-18 0 9 9 0 0118 0z']] },
+    { group: 'Herramientas', items: [['calc', 'Calculadora', 'M5 3h14v18H5z M8 7h8 M8 12h2 M14 12h2 M8 16h2 M14 16h2']] },
+  ];
+
+  function backupChip(): Node {
+    const last = localStorage.getItem('storeradar.lastBackup');
+    const days = last ? daysSince(last, today()) : null;
+    const stale = days === null || days > 7;
+    return h('button', { class: `chip ${stale && state.data.products.length ? 'warn' : ''}`, title: 'Ir a Historial y respaldo', onClick: () => go('history') },
+      days === null ? 'Sin respaldo exportado' : days === 0 ? 'Respaldo: hoy' : `Respaldo: hace ${days} d`);
+  }
+
+  function renderSidebar() {
+    clear(sidebar);
+    sidebar.append(h('div', { class: 'brand' }, h('span', { class: 'logo' }, 'SR'), h('span', {}, 'StoreRadar')));
+    const nav = h('nav');
+    for (const g of NAV) {
+      nav.append(h('div', { class: 'navgroup' }, g.group));
+      for (const [v, label, d] of g.items)
+        nav.append(h('button', { class: state.view === v ? 'on' : '', 'aria-current': state.view === v ? 'page' : undefined, onClick: () => { if (v === 'observation') state.obsEdit = null; go(v); } }, icon(d), h('span', {}, label)));
+    }
+    sidebar.append(nav, h('div', { class: 'sidefoot' }, backupChip(),
+      opts.onLogout && h('div', { class: 'who' }, h('span', { class: 'avatar' }, (opts.username || '?').slice(0, 1).toUpperCase()), h('span', { class: 'uname' }, opts.username ?? ''), h('button', { class: 'link', onClick: opts.onLogout }, 'Salir'))));
+  }
 
   function render() {
-    clear(nav);
-    const tabs: [View, string][] = [['dashboard', 'Panel'], ['compare', 'Comparar'], ['catalog', 'Catálogo'], ['observation', 'Nueva observación'], ['calc', 'Calculadora'], ['history', 'Historial y respaldo']];
-    for (const [v, label] of tabs) nav.append(h('button', { class: state.view === v ? 'on' : '', onClick: () => { if (v === 'observation') state.obsEdit = null; go(v); } }, label));
+    renderSidebar();
     clear(main);
     main.append(backupBanner());
     main.append({ dashboard: dashboardView, compare: compareView, catalog: catalogView, observation: observationView, calc: calcView, history: historyView }[state.view]());
@@ -83,7 +117,7 @@ export async function startApp(root: HTMLElement, store: Store, opts: AppOptions
     const bars = (title: string, rows: Row[], pick: (r: Row) => number, fmt: (n: number) => string, hint: string) => {
       const max = Math.max(...rows.map(pick), 0);
       return h('div', { class: 'card' }, h('h2', {}, title), h('p', { class: 'hint' }, hint),
-        rows.length ? rows.map((r) => h('div', { class: 'barrow' }, h('div', { class: 'barname' }, open(r)),
+        rows.length ? rows.map((r) => h('div', { class: 'barrow' }, h("div", { class: "barname", title: r.product.name }, open(r)),
           h('div', { class: 'bartrack' }, h('div', { class: 'barfill', style: `width:${max > 0 ? Math.max((pick(r) / max) * 100, 1) : 1}%` })), h('div', { class: 'barval' }, fmt(pick(r)))))
           : h('p', { class: 'na' }, 'Sin datos suficientes todavía.'));
     };
