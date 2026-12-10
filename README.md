@@ -8,9 +8,9 @@ Especificación completa: [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md)
 
 - [x] Módulo de cálculo con pruebas (`src/core/calc.ts`): ventas por día, ventas/competencia, tiempo hasta la venta, ganancia estimada, tope de compra
 - [x] Modelo de datos, almacenamiento (IndexedDB) y export/import JSON validado (`src/core`)
-- [ ] Catálogo y formulario de observaciones
-- [ ] Tabla comparativa y calculadora
-- [ ] Historial
+- [x] Catálogo (con carga masiva) y formulario de observaciones
+- [x] Tabla comparativa y calculadora
+- [x] Historial y respaldo
 
 ## Desarrollo
 
@@ -26,3 +26,4 @@ npm run build   # build de producción
 - Los cálculos viven en `src/core` y son puros (sin DOM ni almacenamiento).
 - `null` = dato ausente ("Sin calcular" / "Sin datos"); `0` = cero confirmado.
 - Los respaldos JSON con datos de investigación están en `.gitignore`: el repo es público.
+- [ ] Automatización con la API Browse (anuncios activos) vía backend — requiere claves de desarrollador de eBay; las ventas siguen siendo captura manual

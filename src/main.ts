@@ -1,2 +1,9 @@
-const app = document.querySelector<HTMLDivElement>('#app')!;
-app.innerHTML = '<h1>StoreRadar</h1><p>Radar de ventas para eBay — en construcción.</p>';
+import './style.css';
+import { IdbStore } from './core/idbStore';
+import { startApp } from './ui/app';
+
+IdbStore.open()
+  .then((store) => startApp(document.querySelector<HTMLDivElement>('#app')!, store))
+  .catch((e) => {
+    document.querySelector('#app')!.textContent = `No se pudo abrir el almacenamiento del navegador: ${String(e)}`;
+  });
