@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyResearchImport, modelToken, parseResearch, rangeDays, suggestExclusions, totals, type ImportInput } from './importResearch';
+import { applyResearchImport, modelToken, parseResearch, rangeDays, rankRows, suggestExclusions, totals, type ImportInput } from './importResearch';
 import type { DataSet, Product } from './types';
 
 /** Texto con la misma estructura que se obtiene al copiar la página de Product Research. */
@@ -152,5 +152,25 @@ describe('aplicar la importación a la observación', () => {
     d.observations.push(a.observation);
     const b = applyResearchImport(d, product, input({ excluded: 3 }), '2026-12-10', T, 'o2');
     expect(b.ok && b.observation.notes.match(/\[Seller Hub 30d\]/g)).toHaveLength(1);
+  });
+});
+
+describe('ranking para descubrir', () => {
+  const rows = parseResearch(SAMPLE).rows; // unidades: 111=35, 222=32, 333=4, 444=10
+  it('ordena por unidades vendidas de mayor a menor', () => {
+    expect(rankRows(rows, 'totalSold').map((r) => r.itemId)).toEqual(['111', '222', '444', '333']);
+  });
+  it('ordena por ventas en dinero y por precio', () => {
+    expect(rankRows(rows, 'itemSales').map((r) => r.itemId)).toEqual(['111', '444', '333', '222']);
+    expect(rankRows(rows, 'avgPrice').map((r) => r.itemId)).toEqual(['333', '111', '444', '222']);
+  });
+  it('descarta anuncios por debajo del mínimo de unidades', () => {
+    expect(rankRows(rows, 'totalSold', 10).map((r) => r.itemId)).toEqual(['111', '222', '444']);
+    expect(rankRows(rows, 'totalSold', 1000)).toEqual([]);
+  });
+  it('no modifica la lista original', () => {
+    const before = rows.map((r) => r.itemId).join();
+    rankRows(rows, 'totalSold');
+    expect(rows.map((r) => r.itemId).join()).toBe(before);
   });
 });

@@ -10,9 +10,10 @@ import {
 } from '../core/types.ts';
 import { buildDashboard, STALE_DAYS } from '../core/dashboard.ts';
 import { clear, h } from './dom.ts';
+import { discoverView } from './discoverView.ts';
 import { importView } from './importView.ts';
 
-type View = 'dashboard' | 'compare' | 'catalog' | 'observation' | 'import' | 'calc' | 'history';
+type View = 'dashboard' | 'discover' | 'compare' | 'catalog' | 'observation' | 'import' | 'calc' | 'history';
 const COND_ES: Record<Condition, string> = { new: 'Nuevo', used: 'Usado', refurbished: 'Reacondicionado', parts: 'Para piezas', other: 'Otro' };
 const UNIT_ES: Record<SoldUnit, string> = { units: 'unidades', listings: 'anuncios vendidos' };
 const KIND_ES: Record<PriceKind, string> = { average: 'promedio', median: 'mediana', manual: 'manual' };
@@ -67,7 +68,7 @@ export async function startApp(root: HTMLElement, store: Store, opts: AppOptions
     return svg;
   };
   const NAV: { group: string; items: [View, string, string][] }[] = [
-    { group: 'Análisis', items: [['dashboard', 'Panel', 'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z'], ['compare', 'Comparar', 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2']] },
+    { group: 'Análisis', items: [['discover', 'Descubrir', 'M11 19a8 8 0 100-16 8 8 0 000 16z M21 21l-4.3-4.3'], ['dashboard', 'Panel', 'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z'], ['compare', 'Comparar', 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2']] },
     { group: 'Datos', items: [['catalog', 'Catálogo', 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01'], ['observation', 'Nueva observación', 'M12 5v14 M5 12h14'], ['import', 'Importar de Seller Hub', 'M12 3v12 M7 10l5 5 5-5 M5 21h14'], ['history', 'Historial y respaldo', 'M12 7v5l3 2 M21 12a9 9 0 11-18 0 9 9 0 0118 0z']] },
     { group: 'Herramientas', items: [['calc', 'Calculadora', 'M5 3h14v18H5z M8 7h8 M8 12h2 M14 12h2 M8 16h2 M14 16h2']] },
   ];
@@ -97,7 +98,7 @@ export async function startApp(root: HTMLElement, store: Store, opts: AppOptions
     renderSidebar();
     clear(main);
     main.append(backupBanner());
-    main.append({ dashboard: dashboardView, compare: compareView, catalog: catalogView, observation: observationView, calc: calcView, history: historyView, import: () => importView({ data: () => state.data, store, reload, today, nowIso, uid, done: (id) => { state.histProductId = id; go('history'); } }) }[state.view]());
+    main.append({ discover: () => discoverView({ data: () => state.data, store, reload, nowIso, uid, done: () => go('catalog') }), dashboard: dashboardView, compare: compareView, catalog: catalogView, observation: observationView, calc: calcView, history: historyView, import: () => importView({ data: () => state.data, store, reload, today, nowIso, uid, done: (id) => { state.histProductId = id; go('history'); } }) }[state.view]());
   }
 
   function backupBanner(): Node {

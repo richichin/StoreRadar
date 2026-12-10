@@ -96,3 +96,17 @@ Límites que conviene conocer:
 - La condición (nuevo/usado) **no aparece en la tabla**: aplícala con el filtro de eBay antes de copiar y anótala en *Filtros*.
 - Variantes como "XM4C" cuentan como el modelo buscado; excluye las que no quieras.
 - Una fila cortada al copiar no se lee, y la pantalla te avisa.
+
+## 9. Descubrir qué se vende más (sin partir de un producto)
+
+En **Descubrir** (menú Análisis) pegas una búsqueda **amplia** de Product Research y obtienes el ranking de lo que más se vende.
+
+1. En Product research busca una palabra general o elige una categoría; período *Last 30 days*, pestaña **Sold**.
+2. Copia la página completa (Ctrl+A, Ctrl+C) y pégala. Si hay varias páginas, pega cada una.
+3. Ordena por unidades, ventas o precio, y sube el mínimo de unidades para quitar el ruido.
+4. Marca lo que te interese y agrégalo al catálogo (pide una categoría). Luego investígalo a fondo con *Importar de Seller Hub*.
+
+Cómo leer el ranking:
+- **Cada fila es un anuncio, no un modelo.** El mismo artículo puede salir en varias filas.
+- **Mucha demanda no es buen margen.** Un precio promedio bajo y mucha competencia dejan poco; revisa el tope de compra en la calculadora.
+- El resumen de arriba (sell-through, precio promedio) describe **toda la búsqueda**, no un producto.

@@ -246,3 +246,18 @@ export function applyResearchImport(
   if (problems.length) return { ok: false, errors: problems };
   return { ok: true, observation: o };
 }
+
+/* ---------- Ranking para descubrir ---------- */
+
+export type RankKey = 'totalSold' | 'itemSales' | 'avgPrice' | 'lastSold';
+
+/**
+ * Ordena de mayor a menor por la clave elegida, descartando los anuncios con menos de `minUnits`
+ * unidades. Desempata por unidades y luego por ventas. Las fechas ausentes van al final.
+ */
+export function rankRows(rows: ResearchRow[], key: RankKey, minUnits = 0): ResearchRow[] {
+  const val = (r: ResearchRow): number => (key === 'lastSold' ? (r.lastSold ? Date.parse(`${r.lastSold}T00:00:00Z`) : -Infinity) : r[key]);
+  return rows
+    .filter((r) => r.totalSold >= minUnits)
+    .sort((a, b) => val(b) - val(a) || b.totalSold - a.totalSold || b.itemSales - a.itemSales);
+}
