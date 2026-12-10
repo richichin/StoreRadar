@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Solo lectura: este flujo no necesita escribir en el repo ni usa secretos.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tipos, pruebas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      # MariaDB real para las pruebas de integración de la capa de datos (server/db.test.ts)
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npx tsc --noEmit
+      - name: Pruebas (incluye integración con MariaDB)
+        run: npm test
+        env:
+          TEST_DB: "1"
+      - name: Build
+        run: npm run build
+
+  docker:
+    name: Imagen y despliegue (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Valores de mentira solo para esta prueba; no son secretos reales.
+      DOMAIN: ci.example.com
+      PUBLIC_URL: https://ci.example.com
+      DB_PASSWORD: ci-solo-para-pruebas-1234567890
+    steps:
+      - uses: actions/checkout@v4
+      - name: El compose es válido
+        run: docker compose config --quiet
+      - name: Levantar base de datos y app
+        run: docker compose up -d --build --wait db app
+      - name: La app responde y la base está lista
+        run: |
+          docker compose exec -T app wget -qO- http://127.0.0.1:8787/healthz
+          echo
+          docker compose logs app
+      - name: En producción se rechaza un host ajeno
+        run: |
+          docker compose exec -T app sh -c 'wget -S -O- --header="Host: evil.com" http://127.0.0.1:8787/api/auth/status 2>&1 || true' | tee host.txt
+          grep -q "403" host.txt
+      - name: Logs si algo falló
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Limpiar
+        if: always()
+        run: docker compose down -v

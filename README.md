@@ -32,4 +32,5 @@ npm run server    # solo el servidor (para usar con npm run dev)
 - Los respaldos JSON con datos de investigación están en `.gitignore`: el repo es público.
 - [x] Login de una cuenta y base de datos MariaDB (XAMPP): ver [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md)
 - [x] Listo para desplegar en un VPS con Docker, Caddy (HTTPS) y MariaDB: ver [docs/DESPLIEGUE_VPS.md](docs/DESPLIEGUE_VPS.md)
+- [x] CI en GitHub Actions: tipos, pruebas (con MariaDB real), build y prueba de la imagen Docker (`.github/workflows/ci.yml`)
 - [x] Anuncios activos por API Browse (servidor local, ver [docs/CONFIGURAR_EBAY.md](docs/CONFIGURAR_EBAY.md)); las ventas siguen siendo captura manual
