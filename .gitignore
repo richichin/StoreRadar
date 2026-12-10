@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+# Respaldos y datos de investigación: no subir al repo público
+backups/
+*.backup.json
+storeradar-*.json

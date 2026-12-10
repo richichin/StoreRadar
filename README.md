@@ -1,0 +1,28 @@
+# StoreRadar
+
+Radar de ventas para eBay: compara productos candidatos para reventa, calcula cuánto pagar por ellos y muestra qué tan reciente es la evidencia.
+
+Especificación completa: [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md)
+
+## Estado
+
+- [x] Módulo de cálculo con pruebas (`src/core/calc.ts`): ventas por día, ventas/competencia, tiempo hasta la venta, ganancia estimada, tope de compra
+- [ ] Modelo de datos y almacenamiento (IndexedDB) + export/import JSON
+- [ ] Catálogo y formulario de observaciones
+- [ ] Tabla comparativa y calculadora
+- [ ] Historial
+
+## Desarrollo
+
+```
+npm install
+npm test        # pruebas
+npm run dev     # servidor local
+npm run build   # build de producción
+```
+
+## Convenciones
+
+- Los cálculos viven en `src/core` y son puros (sin DOM ni almacenamiento).
+- `null` = dato ausente ("Sin calcular" / "Sin datos"); `0` = cero confirmado.
+- Los respaldos JSON con datos de investigación están en `.gitignore`: el repo es público.
